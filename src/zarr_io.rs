@@ -150,14 +150,34 @@ impl ZarrReader {
         );
 
         // Parallel processing with Rayon
-        data.par_iter_mut().enumerate().for_each(|(i, val)| {
-            let index = i % total_size; // Simplified indexing logic for example purposes
-            let element_path = path.join(format!("chunk_{}", index));
-            if let Ok(bytes) = std::fs::read(&element_path) {
-                let chunk_data = bytes.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect::<Vec<f32>>();
-                *val = chunk_data.into_iter().next().unwrap_or(0.0);
-            }
-        });
+        let chunk_size: usize = array_metadata.chunks.iter().product();
+
+        if chunk_size == 0 {
+            return Err(RuNeVisError::ZarrError(
+                "Chunk size must be greater than zero".to_string(),
+            ));
+        }
+
+        data.par_chunks_mut(chunk_size)
+            .enumerate()
+            .try_for_each(|(chunk_idx, output)| -> Result<()> {
+                let chunk_path = path.join(format!("chunk_{chunk_idx}"));
+                let bytes = std::fs::read(chunk_path)?;
+
+                if bytes.len() != output.len() * 4 {
+                    return Err(RuNeVisError::ZarrError(format!(
+                        "Unexpected byte length in chunk {chunk_idx}"
+                    )));
+                }
+
+                for (val, bytes) in output.iter_mut().zip(bytes.chunks_exact(4)) {
+                    *val = f32::from_le_bytes([
+                        bytes[0], bytes[1], bytes[2], bytes[3],
+                    ]);
+                }
+
+                Ok(())
+            })?;
 
         ArrayD::from_shape_vec(array_metadata.shape, data).map_err(|e| {
             RuNeVisError::ZarrError(format!("Failed to shape data into ndarray: {}", e))
