@@ -86,7 +86,7 @@ jobs:
         
     - name: Upload coverage reports
       if: always()
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: coverage-reports
         path: coverage/
@@ -164,7 +164,7 @@ jobs:
         
     - name: Upload quality report
       if: always()
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: quality-report
         path: quality-report.md
@@ -182,7 +182,13 @@ jobs:
           const statusEmoji = status === 'PASS' ? '✅' : '❌';
           const statusText = status === 'PASS' ? 'PASSED' : 'FAILED';
           
-          const body = `## ${statusEmoji} Code Coverage Report
+          const body = [
+            `## ${statusEmoji} Code Coverage Report`,
+            '',
+            `**Current Coverage**: ${coverage}%`,
+            `**Required Threshold**: ${threshold}%`,
+            `**Status**: ${statusText}`,
+          ].join('\n');
           
 **Current Coverage**: ${coverage}%  
 **Required Threshold**: ${threshold}%  
