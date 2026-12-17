@@ -7,8 +7,7 @@ use netcdf::open;
 use ru_ne_vis::{metadata, netcdf_io, parallel::ParallelConfig, statistics, Args};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-type AppResult<T> =
-    std::result::Result<T, Box<dyn std::error::Error>>;
+type AppResult<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     // Parse command-line arguments
@@ -261,9 +260,7 @@ fn plan_outputs(args: &Args) -> AppResult<Vec<Option<PathBuf>>> {
 
     let Some(operation) = operation else {
         if output_count > 0 {
-            return Err(
-                "--output-netcdf requires a statistical operation".into(),
-            );
+            return Err("--output-netcdf requires a statistical operation".into());
         }
 
         return Ok(vec![None; args.file.len()]);
@@ -275,9 +272,9 @@ fn plan_outputs(args: &Args) -> AppResult<Vec<Option<PathBuf>>> {
         let output_path = if output_count > 1 {
             args.output_netcdf[index].clone()
         } else {
-            let stem = input_path.file_stem().ok_or_else(|| {
-                format!("Invalid input filename: {}", input_path.display())
-            })?;
+            let stem = input_path
+                .file_stem()
+                .ok_or_else(|| format!("Invalid input filename: {}", input_path.display()))?;
 
             let mut filename = stem.to_os_string();
             filename.push(format!("_{operation}.nc"));
@@ -300,9 +297,9 @@ fn plan_outputs(args: &Args) -> AppResult<Vec<Option<PathBuf>>> {
     let mut seen = HashSet::new();
 
     for path in &paths {
-        let filename = path.file_name().ok_or_else(|| {
-            format!("Invalid output filename: {}", path.display())
-        })?;
+        let filename = path
+            .file_name()
+            .ok_or_else(|| format!("Invalid output filename: {}", path.display()))?;
 
         let parent = path
             .parent()
@@ -313,19 +310,11 @@ fn plan_outputs(args: &Args) -> AppResult<Vec<Option<PathBuf>>> {
         let destination = std::fs::canonicalize(parent)?.join(filename);
 
         if !seen.insert(destination) {
-            return Err(format!(
-                "Multiple inputs would write to '{}'",
-                path.display()
-            )
-            .into());
+            return Err(format!("Multiple inputs would write to '{}'", path.display()).into());
         }
 
         if path.try_exists()? {
-            return Err(format!(
-                "Output already exists: '{}'",
-                path.display()
-            )
-            .into());
+            return Err(format!("Output already exists: '{}'", path.display()).into());
         }
     }
 

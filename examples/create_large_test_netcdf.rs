@@ -120,7 +120,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
 
         println!("   💾 Writing temperature data to NetCDF...");
-        let temp_array = Array1::from(temp_data).into_shape_with_order((365, 180, 360)).unwrap();
+        let temp_array = Array1::from(temp_data)
+            .into_shape_with_order((365, 180, 360))
+            .unwrap();
         temp_var.put(temp_array.view(), ..)?;
     }
 

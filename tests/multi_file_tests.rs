@@ -16,8 +16,8 @@ fn create_input(path: &Path, values: [f32; 4]) {
     let mut variable = file
         .add_variable::<f32>("temperature", &["time", "x"])
         .expect("Failed to add temperature variable");
-    let data = Array2::from_shape_vec((2, 2), values.to_vec())
-        .expect("Failed to create input array");
+    let data =
+        Array2::from_shape_vec((2, 2), values.to_vec()).expect("Failed to create input array");
     variable
         .put(data.view(), ..)
         .expect("Failed to write input data");

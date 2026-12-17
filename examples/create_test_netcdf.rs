@@ -93,7 +93,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
 
-        let temp_array = Array1::from(temp_data).into_shape_with_order((12, 5)).unwrap();
+        let temp_array = Array1::from(temp_data)
+            .into_shape_with_order((12, 5))
+            .unwrap();
         temp_var.put(temp_array.view(), ..)?;
     }
 
