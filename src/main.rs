@@ -5,15 +5,13 @@ use clap::Parser;
 use netcdf::open;
 use std::path::Path;
 
-mod cli;
-mod errors;
-mod metadata;
-mod netcdf_io;
-mod parallel;
-mod statistics;
-
-use cli::Args;
-use parallel::ParallelConfig;
+use ru_ne_vis::{
+    metadata,
+    netcdf_io,
+    parallel::ParallelConfig,
+    statistics,
+    Args,
+};
 
 fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     // Parse command-line arguments

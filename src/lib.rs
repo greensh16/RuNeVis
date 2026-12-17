@@ -73,6 +73,7 @@ mod cli;
 mod utils;
 
 // Direct re-exports for the public API
+pub use cli::{Args, DimSlice, SliceSpec};
 pub use data_source::*;
 pub use errors::*;
 pub use metadata::*;
