@@ -1,7 +1,7 @@
-use ru_ne_vis::zarr_io::{ZarrReader, ZarrWriter, ZarrSource};
-use ndarray::ArrayD;
-use tempfile::tempdir;
 use futures::StreamExt;
+use ndarray::ArrayD;
+use ru_ne_vis::zarr_io::{ZarrReader, ZarrSource, ZarrWriter};
+use tempfile::tempdir;
 
 #[tokio::test]
 async fn test_read_write_zarr() {
@@ -15,8 +15,11 @@ async fn test_read_write_zarr() {
 
     // Test writing
     let writer = ZarrWriter::new(source.clone()).await.unwrap();
-    writer.write_array("test_array", &array, Some(vec![10, 10]), None).await.unwrap();
-    
+    writer
+        .write_array("test_array", &array, Some(vec![10, 10]), None)
+        .await
+        .unwrap();
+
     // Test reading
     let reader = ZarrReader::new(source.clone()).await.unwrap();
     let loaded_array = reader.read_array("test_array").await.unwrap();
@@ -35,7 +38,10 @@ async fn test_lazy_loading() {
 
     // Test writing
     let writer = ZarrWriter::new(source.clone()).await.unwrap();
-    writer.write_array("lazy_array", &array, Some(vec![10, 10]), None).await.unwrap();
+    writer
+        .write_array("lazy_array", &array, Some(vec![10, 10]), None)
+        .await
+        .unwrap();
 
     // Test lazy loading
     let reader = ZarrReader::new(source.clone()).await.unwrap();
@@ -59,7 +65,10 @@ async fn test_stream_loading() {
 
     // Test writing
     let writer = ZarrWriter::new(source.clone()).await.unwrap();
-    writer.write_array("stream_array", &array, Some(vec![10, 10]), None).await.unwrap();
+    writer
+        .write_array("stream_array", &array, Some(vec![10, 10]), None)
+        .await
+        .unwrap();
 
     // Test streaming
     let reader = ZarrReader::new(source.clone()).await.unwrap();
@@ -74,4 +83,3 @@ async fn test_stream_loading() {
 
     assert_eq!(collected_data, data);
 }
-

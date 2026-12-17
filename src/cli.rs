@@ -12,9 +12,9 @@ use std::path::PathBuf;
     about = "App for working with NetCDF files"
 )]
 pub struct Args {
-    /// Path to the NetCDF file
-    #[arg(short, long)]
-    pub file: PathBuf,
+    /// Paths to the NetCDF files
+    #[arg(short, long, required = true, num_args = 1..)]
+    pub file: Vec<PathBuf>,
 
     /// Compute the mean for a variable over a specific dimension, formatted as <var>:<dim>
     #[arg(long, value_parser = parse_mean_arg)]
@@ -37,8 +37,8 @@ pub struct Args {
     pub max: Option<(String, String)>,
 
     /// Path to save result as NetCDF. If not set, prints to terminal.
-    #[arg(long)]
-    pub output_netcdf: Option<PathBuf>,
+    #[arg(long, num_args = 1..)]
+    pub output_netcdf: Vec<PathBuf>,
 
     /// Enable verbose output.
     #[arg(short, long, default_value_t = false)]

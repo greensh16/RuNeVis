@@ -177,7 +177,7 @@ pub fn parallel_median_axis(data: &ArrayD<f32>, axis: usize) -> Result<ArrayD<f3
                     remaining %= stride;
                     coord_idx += 1;
                 }
-            }            
+            }
 
             // Collect all valid values along the axis into a vec
             let mut values = Vec::with_capacity(axis_len);
@@ -189,14 +189,14 @@ pub fn parallel_median_axis(data: &ArrayD<f32>, axis: usize) -> Result<ArrayD<f3
                     }
                 }
             }
-            
+
             // If the entire vec is empty, return nan
             if values.is_empty() {
-                return f32::NAN; 
+                return f32::NAN;
             }
 
             let mid = values.len() / 2;
-            // Performs quickselect algorithm to find median value in average O(n) time, O(n^2) worst case 
+            // Performs quickselect algorithm to find median value in average O(n) time, O(n^2) worst case
             // let (_, median, _) = values.select_nth_unstable_by(|a: &f64, b: &f64| a.partial_cmp(b).unwrap());
             values.select_nth_unstable_by(mid, |a: &f64, b: &f64| a.partial_cmp(b).unwrap());
             let median = values[mid];

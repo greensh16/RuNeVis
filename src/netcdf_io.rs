@@ -33,21 +33,38 @@ impl<'a> NetCDFWriter<'a> {
     ) -> Result<()> {
         for attr in attrs {
             match attr.value()? {
-                AttributeValue::Str(val) => {target.put_attribute(attr.name(), val)?;}
-                AttributeValue::Strs(vals) => {target.put_attribute(attr.name(), vals)?;}
-                AttributeValue::Float(val) => {target.put_attribute(attr.name(), val)?;}
-                AttributeValue::Floats(vals) => {target.put_attribute(attr.name(), vals)?;}
-                AttributeValue::Double(val) => {target.put_attribute(attr.name(), val)?;}
-                AttributeValue::Doubles(vals) => {target.put_attribute(attr.name(), vals)?;}
-                AttributeValue::Int(val) => {target.put_attribute(attr.name(), val)?;}
-                AttributeValue::Ints(vals) => {target.put_attribute(attr.name(), vals)?;}
-                AttributeValue::Short(val) => {target.put_attribute(attr.name(), val)?;}
-                AttributeValue::Shorts(vals) => {target.put_attribute(attr.name(), vals)?;}
+                AttributeValue::Str(val) => {
+                    target.put_attribute(attr.name(), val)?;
+                }
+                AttributeValue::Strs(vals) => {
+                    target.put_attribute(attr.name(), vals)?;
+                }
+                AttributeValue::Float(val) => {
+                    target.put_attribute(attr.name(), val)?;
+                }
+                AttributeValue::Floats(vals) => {
+                    target.put_attribute(attr.name(), vals)?;
+                }
+                AttributeValue::Double(val) => {
+                    target.put_attribute(attr.name(), val)?;
+                }
+                AttributeValue::Doubles(vals) => {
+                    target.put_attribute(attr.name(), vals)?;
+                }
+                AttributeValue::Int(val) => {
+                    target.put_attribute(attr.name(), val)?;
+                }
+                AttributeValue::Ints(vals) => {
+                    target.put_attribute(attr.name(), vals)?;
+                }
+                AttributeValue::Short(val) => {
+                    target.put_attribute(attr.name(), val)?;
+                }
+                AttributeValue::Shorts(vals) => {
+                    target.put_attribute(attr.name(), vals)?;
+                }
                 _ => {
-                    println!(
-                        "⚠ Skipped unsupported attribute type for '{}'",
-                        attr.name()
-                    );
+                    println!("⚠ Skipped unsupported attribute type for '{}'", attr.name());
                 }
             }
         }
@@ -73,7 +90,7 @@ impl<'a> NetCDFWriter<'a> {
             file.add_dimension(dim_name, dim_len)?;
         }
 
-// Write coordinate variables (lat, lon, etc.) so they show up as variables, not just dims
+        // Write coordinate variables (lat, lon, etc.) so they show up as variables, not just dims
         for dim_name in dim_names {
             if let Some(coord_var) = self.input_file.variable(dim_name) {
                 if coord_var.dimensions().len() == 1
@@ -82,10 +99,9 @@ impl<'a> NetCDFWriter<'a> {
                     let coord_data = coord_var.get_values::<f64, _>(..)?;
                     let mut new_coord_var =
                         file.add_variable::<f64>(dim_name, &[dim_name.as_str()])?;
-                        
+
                     Self::copy_attributes(coord_var.attributes(), &mut new_coord_var)?;
                     new_coord_var.put_values(&coord_data, ..)?;
-
                 }
             }
         }
@@ -131,10 +147,9 @@ impl<'a> NetCDFWriter<'a> {
                     "{}\nModified by RuNeVis at time {} by finding the {} over {} for {}",
                     existing,
                     Utc::now().to_rfc3339(),
-                    operation, 
+                    operation,
                     dimension,
                     original_var_name
-
                 ),
                 _ => format!("Created by RuNeVis on {}", Utc::now().to_rfc3339()),
             },
@@ -213,7 +228,7 @@ pub fn write_max_to_netcdf(
 }
 
 /// Extracts a slice of data from a variable based on the provided slice specification.
-pub fn extract_slice(file: &File, slice_spec: SliceSpec) -> Result<()> {
+pub fn extract_slice(file: &File, slice_spec: &SliceSpec) -> Result<()> {
     let var =
         file.variable(&slice_spec.variable)
             .ok_or_else(|| RuNeVisError::VariableNotFound {
