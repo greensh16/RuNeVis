@@ -55,7 +55,7 @@ jobs:
       run: cargo audit
       
     - name: Run tests
-      run: cargo test --verbose
+      run: cargo test --verbose -- --test-threads=1
       
     - name: Run code coverage analysis
       run: |
@@ -153,7 +153,7 @@ jobs:
         echo "" >> quality-report.md
         
         echo "## 🧪 Test Results" >> quality-report.md
-        echo "- **Total Tests**: $(cargo test --all 2>&1 | grep -E 'test result:' | grep -o '[0-9]\+ passed' | grep -o '[0-9]\+' || echo '0') tests passed" >> quality-report.md
+        echo "- **Total Tests**: $(cargo test --all -- --test-threads=1 2>&1 | grep -E 'test result:' | grep -o '[0-9]\+ passed' | grep -o '[0-9]\+' || echo '0') tests passed" >> quality-report.md
         echo "- **Test Coverage**: ${COVERAGE_PERCENT}% of code lines covered" >> quality-report.md
         echo "- **Coverage Threshold**: ${MIN_COVERAGE}% minimum required" >> quality-report.md
         echo "" >> quality-report.md
