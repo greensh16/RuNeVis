@@ -37,8 +37,8 @@ pub struct Args {
     pub max: Option<(String, String)>,
 
     /// Path to save result as NetCDF. If not set, prints to terminal.
-    #[arg(long)]
-    pub output_netcdf: Option<PathBuf>,
+    #[arg(long, num_args = 1..)]
+    pub output_netcdf: Vec<PathBuf>,
 
     /// Enable verbose output.
     #[arg(short, long, default_value_t = false)]
