@@ -4,10 +4,10 @@
 //! between NetCDF and Zarr data sources following the Interface Segregation Principle.
 
 use crate::errors::Result;
-use ndarray::ArrayD;
-use std::collections::HashMap;
-use serde_json::Value as JsonValue;
 use async_trait::async_trait;
+use ndarray::ArrayD;
+use serde_json::Value as JsonValue;
+use std::collections::HashMap;
 
 /// Metadata for array-like data
 #[derive(Debug, Clone)]
@@ -23,16 +23,16 @@ pub struct DataArrayMetadata {
 #[async_trait]
 pub trait DataReader {
     type ArrayType;
-    
+
     /// List all available arrays in the data source
     async fn list_arrays(&self) -> Result<Vec<String>>;
-    
+
     /// Get metadata for a specific array
     async fn get_metadata(&self, array_name: &str) -> Result<DataArrayMetadata>;
-    
+
     /// Read an entire array
     async fn read_array(&self, array_name: &str) -> Result<ArrayD<f32>>;
-    
+
     /// Read a slice of an array
     async fn read_slice(
         &self,
@@ -45,7 +45,7 @@ pub trait DataReader {
 #[async_trait]
 pub trait LazyDataReader: DataReader {
     type LazyArray;
-    
+
     /// Create a lazy reference to an array without loading data
     async fn lazy_load(&self, array_name: &str) -> Result<Self::LazyArray>;
 }
@@ -54,7 +54,7 @@ pub trait LazyDataReader: DataReader {
 #[async_trait]
 pub trait StreamingDataReader: DataReader {
     type ChunkStream;
-    
+
     /// Create a stream of data chunks for processing large arrays
     fn stream_chunks(&self, array_name: &str) -> Self::ChunkStream;
 }
@@ -70,7 +70,7 @@ pub trait DataWriter {
         chunk_shape: Option<Vec<usize>>,
         attributes: Option<HashMap<String, JsonValue>>,
     ) -> Result<()>;
-    
+
     /// Write statistical results with enhanced metadata
     async fn write_statistical_result(
         &self,

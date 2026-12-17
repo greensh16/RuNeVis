@@ -85,12 +85,17 @@ pub use zarr_io::*;
 // High-level convenience API
 pub mod prelude {
     //! Commonly used imports for convenience
-    pub use crate::data_source::{DataReader, DataWriter, LazyDataReader, StreamingDataReader, DataArrayMetadata, AdvancedDataSource};
+    pub use crate::data_source::{
+        AdvancedDataSource, DataArrayMetadata, DataReader, DataWriter, LazyDataReader,
+        StreamingDataReader,
+    };
     pub use crate::errors::{Result, RuNeVisError};
     pub use crate::netcdf_io::NetCDFWriter;
     pub use crate::parallel::ParallelConfig;
     pub use crate::statistics::{StatOperation, StatisticalReduction};
-    pub use crate::zarr_io::{ArrayMetadata, ZarrReader, ZarrSource, ZarrWriter, ZarrDataSource, LazyArray};
+    pub use crate::zarr_io::{
+        ArrayMetadata, LazyArray, ZarrDataSource, ZarrReader, ZarrSource, ZarrWriter,
+    };
 }
 
 // Backwards compatibility re-exports

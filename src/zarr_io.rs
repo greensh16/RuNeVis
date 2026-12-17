@@ -3,15 +3,18 @@
 //! This module provides basic Zarr array support framework.
 //! Currently provides minimal functionality with placeholders for future expansion.
 
+use crate::data_source::{
+    AdvancedDataSource, DataArrayMetadata, DataReader, DataWriter, FullDataSource, LazyDataReader,
+    StreamingDataReader,
+};
 use crate::errors::{Result, RuNeVisError};
-use crate::data_source::{DataReader, LazyDataReader, StreamingDataReader, DataWriter, DataArrayMetadata, AdvancedDataSource, FullDataSource};
+use async_stream;
+use async_trait::async_trait;
 use ndarray::ArrayD;
 use rayon::prelude::*;
 use serde_json::Value as JsonValue;
 use std::collections::HashMap;
 use std::path::PathBuf;
-use async_trait::async_trait;
-use async_stream;
 
 /// Zarr data source
 #[derive(Debug, Clone)]
@@ -137,7 +140,7 @@ impl ZarrReader {
         })
     }
 
-/// Read an entire array as ndarray
+    /// Read an entire array as ndarray
     pub async fn read_array(&self, array_name: &str) -> Result<ArrayD<f32>> {
         let array_metadata = self.get_array_metadata(array_name).await?;
         let total_size: usize = array_metadata.shape.iter().product();
@@ -158,9 +161,8 @@ impl ZarrReader {
             ));
         }
 
-        data.par_chunks_mut(chunk_size)
-            .enumerate()
-            .try_for_each(|(chunk_idx, output)| -> Result<()> {
+        data.par_chunks_mut(chunk_size).enumerate().try_for_each(
+            |(chunk_idx, output)| -> Result<()> {
                 let chunk_path = path.join(format!("chunk_{chunk_idx}"));
                 let bytes = std::fs::read(chunk_path)?;
 
@@ -171,20 +173,19 @@ impl ZarrReader {
                 }
 
                 for (val, bytes) in output.iter_mut().zip(bytes.chunks_exact(4)) {
-                    *val = f32::from_le_bytes([
-                        bytes[0], bytes[1], bytes[2], bytes[3],
-                    ]);
+                    *val = f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
                 }
 
                 Ok(())
-            })?;
+            },
+        )?;
 
         ArrayD::from_shape_vec(array_metadata.shape, data).map_err(|e| {
             RuNeVisError::ZarrError(format!("Failed to shape data into ndarray: {}", e))
         })
     }
 
-/// Lazy load an array as needed (returns a lazy wrapper)
+    /// Lazy load an array as needed (returns a lazy wrapper)
     pub async fn lazy_load_array(&self, array_name: &str) -> Result<LazyArray> {
         let metadata = self.get_array_metadata(array_name).await?;
         Ok(LazyArray {
@@ -196,10 +197,13 @@ impl ZarrReader {
     }
 
     /// Stream data chunks
-    pub fn stream_chunks(&self, array_name: &str) -> std::pin::Pin<Box<dyn futures::Stream<Item = Result<ArrayD<f32>>> + Send + 'static>> {
+    pub fn stream_chunks(
+        &self,
+        array_name: &str,
+    ) -> std::pin::Pin<Box<dyn futures::Stream<Item = Result<ArrayD<f32>>> + Send + 'static>> {
         let array_name = array_name.to_string();
         let source_path = self.source.path.clone();
-        
+
         Box::pin(async_stream::stream! {
             // Create a temporary reader for metadata
             let source = ZarrSource { path: source_path.clone() };
@@ -210,7 +214,7 @@ impl ZarrReader {
                     return;
                 }
             };
-            
+
             let metadata = match reader.get_array_metadata(&array_name).await {
                 Ok(meta) => meta,
                 Err(e) => {
@@ -218,20 +222,20 @@ impl ZarrReader {
                     return;
                 }
             };
-            
+
             let chunk_size = metadata.chunks.iter().product::<usize>();
             let total_size = metadata.shape.iter().product::<usize>();
             let num_chunks = total_size.div_ceil(chunk_size);
-            
+
             for chunk_idx in 0..num_chunks {
                 let chunk_path = source_path.join(&array_name).join(format!("chunk_{}", chunk_idx));
-                
+
                 if let Ok(bytes) = std::fs::read(&chunk_path) {
                     let chunk_data: Vec<f32> = bytes
                         .chunks_exact(4)
                         .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
                         .collect();
-                    
+
                     let chunk_shape = vec![chunk_data.len()];
                     match ArrayD::from_shape_vec(chunk_shape, chunk_data) {
                         Ok(array) => yield Ok(array),
@@ -243,7 +247,7 @@ impl ZarrReader {
             }
         })
     }
-    
+
     /// Read a slice of an array
     pub async fn read_slice(
         &self,
@@ -300,20 +304,20 @@ impl From<ArrayMetadata> for DataArrayMetadata {
 #[async_trait]
 impl DataReader for ZarrReader {
     type ArrayType = ArrayD<f32>;
-    
+
     async fn list_arrays(&self) -> Result<Vec<String>> {
         self.list_arrays().await
     }
-    
+
     async fn get_metadata(&self, array_name: &str) -> Result<DataArrayMetadata> {
         let meta = self.get_array_metadata(array_name).await?;
         Ok(meta.into())
     }
-    
+
     async fn read_array(&self, array_name: &str) -> Result<ArrayD<f32>> {
         self.read_array(array_name).await
     }
-    
+
     async fn read_slice(
         &self,
         array_name: &str,
@@ -327,7 +331,7 @@ impl DataReader for ZarrReader {
 #[async_trait]
 impl LazyDataReader for ZarrReader {
     type LazyArray = LazyArray;
-    
+
     async fn lazy_load(&self, array_name: &str) -> Result<Self::LazyArray> {
         self.lazy_load_array(array_name).await
     }
@@ -336,8 +340,9 @@ impl LazyDataReader for ZarrReader {
 /// Implement StreamingDataReader trait for ZarrReader
 #[async_trait]
 impl StreamingDataReader for ZarrReader {
-    type ChunkStream = std::pin::Pin<Box<dyn futures::Stream<Item = Result<ArrayD<f32>>> + Send + 'static>>;
-    
+    type ChunkStream =
+        std::pin::Pin<Box<dyn futures::Stream<Item = Result<ArrayD<f32>>> + Send + 'static>>;
+
     fn stream_chunks(&self, array_name: &str) -> Self::ChunkStream {
         self.stream_chunks(array_name)
     }
@@ -353,9 +358,10 @@ impl DataWriter for ZarrWriter {
         chunk_shape: Option<Vec<usize>>,
         attributes: Option<HashMap<String, JsonValue>>,
     ) -> Result<()> {
-        self.write_array(array_name, data, chunk_shape, attributes).await
+        self.write_array(array_name, data, chunk_shape, attributes)
+            .await
     }
-    
+
     async fn write_statistical_result(
         &self,
         array_name: &str,
@@ -373,7 +379,7 @@ impl DataWriter for ZarrWriter {
             chunks: vec![], // Default empty chunks
             attributes: meta.attributes.clone(),
         });
-        
+
         self.write_statistical_result(
             array_name,
             data,
@@ -381,7 +387,8 @@ impl DataWriter for ZarrWriter {
             operation,
             original_array_name,
             array_meta.as_ref(),
-        ).await
+        )
+        .await
     }
 }
 
@@ -404,19 +411,19 @@ impl ZarrDataSource {
 #[async_trait]
 impl DataReader for ZarrDataSource {
     type ArrayType = ArrayD<f32>;
-    
+
     async fn list_arrays(&self) -> Result<Vec<String>> {
         self.reader.list_arrays().await
     }
-    
+
     async fn get_metadata(&self, array_name: &str) -> Result<DataArrayMetadata> {
         self.reader.get_metadata(array_name).await
     }
-    
+
     async fn read_array(&self, array_name: &str) -> Result<ArrayD<f32>> {
         self.reader.read_array(array_name).await
     }
-    
+
     async fn read_slice(
         &self,
         array_name: &str,
@@ -429,7 +436,7 @@ impl DataReader for ZarrDataSource {
 #[async_trait]
 impl LazyDataReader for ZarrDataSource {
     type LazyArray = LazyArray;
-    
+
     async fn lazy_load(&self, array_name: &str) -> Result<Self::LazyArray> {
         self.reader.lazy_load(array_name).await
     }
@@ -437,8 +444,9 @@ impl LazyDataReader for ZarrDataSource {
 
 #[async_trait]
 impl StreamingDataReader for ZarrDataSource {
-    type ChunkStream = std::pin::Pin<Box<dyn futures::Stream<Item = Result<ArrayD<f32>>> + Send + 'static>>;
-    
+    type ChunkStream =
+        std::pin::Pin<Box<dyn futures::Stream<Item = Result<ArrayD<f32>>> + Send + 'static>>;
+
     fn stream_chunks(&self, array_name: &str) -> Self::ChunkStream {
         self.reader.stream_chunks(array_name)
     }
@@ -453,9 +461,11 @@ impl DataWriter for ZarrDataSource {
         chunk_shape: Option<Vec<usize>>,
         attributes: Option<HashMap<String, JsonValue>>,
     ) -> Result<()> {
-        self.writer.write_array(array_name, data, chunk_shape, attributes).await
+        self.writer
+            .write_array(array_name, data, chunk_shape, attributes)
+            .await
     }
-    
+
     async fn write_statistical_result(
         &self,
         array_name: &str,
@@ -472,15 +482,17 @@ impl DataWriter for ZarrDataSource {
             chunks: vec![], // Default empty chunks
             attributes: meta.attributes.clone(),
         });
-        
-        self.writer.write_statistical_result(
-            array_name,
-            data,
-            dim_names,
-            operation,
-            original_array_name,
-            array_meta.as_ref(),
-        ).await
+
+        self.writer
+            .write_statistical_result(
+                array_name,
+                data,
+                dim_names,
+                operation,
+                original_array_name,
+                array_meta.as_ref(),
+            )
+            .await
     }
 }
 
@@ -502,7 +514,7 @@ impl LazyArray {
     pub fn metadata(&self) -> &ArrayMetadata {
         &self.metadata
     }
-    
+
     /// Load the array data if not already loaded
     pub async fn load(&mut self) -> Result<&ArrayD<f32>> {
         if self.loaded.is_none() {
@@ -512,17 +524,17 @@ impl LazyArray {
         }
         Ok(self.loaded.as_ref().unwrap())
     }
-    
+
     /// Check if data is loaded
     pub fn is_loaded(&self) -> bool {
         self.loaded.is_some()
     }
-    
+
     /// Get shape without loading data
     pub fn shape(&self) -> &[usize] {
         &self.metadata.shape
     }
-    
+
     /// Get chunks without loading data
     pub fn chunks(&self) -> &[usize] {
         &self.metadata.chunks
@@ -540,7 +552,7 @@ impl ZarrWriter {
         Ok(ZarrWriter { _source: source })
     }
 
-/// Write an ndarray to a Zarr array
+    /// Write an ndarray to a Zarr array
     pub async fn write_array(
         &self,
         array_name: &str,
